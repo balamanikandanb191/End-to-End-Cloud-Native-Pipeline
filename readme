@@ -1,0 +1,128 @@
+🛠 Phase 1: Containerization (Docker)
+First, namba app-ah environment-independent-ah mathuna Docker files.
+
+1. Backend Dockerfile
+Path: /home/ubuntu/mass-devops-project/backend/Dockerfile
+
+Dockerfile
+FROM node:18-alpine
+WORKDIR /app
+COPY . .
+RUN npm install express cors
+EXPOSE 5000
+CMD ["node", "index.js"]
+
+
+2. Frontend Dockerfile
+Path: /home/ubuntu/mass-devops-project/frontend/Dockerfile
+
+Dockerfile
+FROM nginx:alpine
+COPY index.html /usr/share/nginx/html/index.html
+EXPOSE 80
+
+
+3. Docker Compose (Multi-Container Orchestration)
+Path: /home/ubuntu/mass-devops-project/docker-compose.yml
+
+YAML
+services:
+  backend:
+    build: ./backend
+    ports: ["5000:5000"]
+  frontend:
+    build: ./frontend
+    ports: ["80:80"]
+  prometheus:
+    image: prom/prometheus
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml"]
+    ports: ["9090:9090"]
+
+
+---------------------------------------------------------------------------------------------------
+
+🚀 Phase 2: CI/CD Automation (Jenkins)
+Jenkins dashboard-la neenga paste panna andha "Mass" pipeline script.
+
+Technical Steps:
+
+Permission Fix: sudo chown -R jenkins:jenkins /home/ubuntu/mass-devops-project
+
+Sudoers Access: jenkins ALL=(ALL) NOPASSWD: ALL (Jenkins password illama run panna)
+
+Jenkins Pipeline Script
+Groovy
+pipeline {
+    agent any
+    environment { KUBECONFIG = '/etc/rancher/k3s/k3s.yaml' }
+    stages {
+        stage('Docker Build') {
+            steps { sh 'cd /home/ubuntu/mass-devops-project && docker compose build' }
+        }
+        stage('Kubernetes Deploy') {
+            steps {
+                sh 'sudo k3s ctr images import <(docker save mass-devops-project-backend:latest)'
+                sh 'kubectl apply -f /home/ubuntu/mass-devops-project/k8s-deploy.yaml'
+                sh 'kubectl rollout restart deployment/mass-backend-k8s'
+            }
+        }
+    }
+}
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+☸️ Phase 3: Orchestration (Kubernetes)
+K3s (Lightweight K8s) cluster setup and deployment.
+
+Commands Used:
+
+Install K3s: curl -sfL https://get.k3s.io | sh -
+
+Deploy: kubectl apply -f k8s-deploy.yaml
+
+1. K8s Deployment Manifest
+Path: k8s-deploy.yaml
+
+YAML
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mass-backend-k8s
+spec:
+  replicas: 1  # Resource-kaga scale down pannom
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata: { labels: { app: backend } }
+    spec:
+      containers:
+      - name: backend
+        image: mass-devops-project-backend:latest
+        imagePullPolicy: Never
+2. K8s Service (NodePort)
+Path: k8s-service.yaml
+
+YAML
+apiVersion: v1
+kind: Service
+metadata: { name: backend-service }
+spec:
+  type: NodePort
+  selector: { app: backend }
+  ports:
+    - { port: 5001, targetPort: 5000, nodePort: 31764 } # External Access Port
+🔧 Phase 4: Troubleshooting (The "Mass" Skills)
+Neenga face panna real-time issues-ah solve panna commands:
+
+Image Not Found (ErrImageNeverPull):
+sudo k3s ctr images import backend.tar
+
+Node Blocked (Tainted Node):
+sudo kubectl taint nodes --all node.kubernetes.io/disk-pressure-
+
+Disk Cleanup (Evicted Pods Fix):
+docker system prune -a -f
+sudo k3s crictl rmi --prune
+
+
